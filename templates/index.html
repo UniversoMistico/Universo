@@ -1,1 +1,1586 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universo Místico • Estoque & Vendas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b0914;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.12) 0%, transparent 45%);
+            color: #e2e8f0;
+        }
+        .font-mystic { font-family: 'Cinzel', serif; }
+        .glass-card {
+            background: rgba(20, 17, 34, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+        }
+        .input-mystic {
+            background-color: #130f22;
+            border: 1px solid rgba(139, 92, 246, 0.35);
+            color: #f8fafc;
+            transition: all 0.2s;
+            color-scheme: dark;
+        }
+        .input-mystic:focus {
+            outline: none;
+            border-color: #a78bfa;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
 
+    <!-- CABEÇALHO E LOGOTIPO -->
+    <header class="border-b border-purple-900/40 bg-[#0e0b1a]/90 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <img src="/static/img/logo.png" 
+                     alt="Logotipo Universo Místico" 
+                     onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';"
+                     class="h-12 w-12 object-contain rounded-lg border border-amber-400/30 p-0.5 bg-[#0b0914]">
+                
+                <div id="fallback-logo" class="hidden h-12 w-12 items-center justify-center rounded-lg border border-amber-400/40 bg-purple-950/60 text-amber-300 text-2xl">
+                    ✦
+                </div>
+
+                <div>
+                    <h1 class="font-mystic text-lg sm:text-xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-purple-300 to-emerald-300">
+                        UNIVERSO MÍSTICO
+                    </h1>
+                    <p class="text-xs text-purple-300/70">Grimório de Estoque & Vendas</p>
+                </div>
+            </div>
+
+            <!-- Abas de Navegação -->
+            <nav class="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                <button onclick="switchTab('vendas')" id="tab-vendas" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                    ✨ Vendas
+                </button>
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                    📊 Dashboard
+                </button>
+                <button onclick="switchTab('catalogo')" id="tab-catalogo" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                    💎 Lista Estoque
+                </button>
+                <button onclick="switchTab('estoque')" id="tab-estoque" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                    🔮 Movimentação de Estoque
+                </button>
+                <button onclick="switchTab('cadastro')" id="tab-cadastro" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                    📜 Cadastro
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- MENSAGENS DE FEEDBACK -->
+        {% if erro %}
+        <div class="rounded-xl bg-rose-950/90 border border-rose-500/50 px-4 py-3 text-sm text-rose-200 flex items-center justify-between shadow-lg">
+            <span>⚠️ <strong>Atenção:</strong> {{ erro }}</span>
+            <button onclick="this.parentElement.remove()" class="text-rose-300 hover:text-white font-bold px-2">✕</button>
+        </div>
+        {% endif %}
+
+        {% if ok %}
+        <div class="rounded-xl bg-emerald-950/90 border border-emerald-500/50 px-4 py-3 text-sm text-emerald-200 flex items-center justify-between shadow-lg">
+            <span>✦ {{ ok }}</span>
+            <button onclick="this.parentElement.remove()" class="text-emerald-300 hover:text-white font-bold px-2">✕</button>
+        </div>
+        {% endif %}
+
+        <!-- ======================================================= -->
+        <!-- SEÇÃO 1: VENDAS (SOMENTE VENDAS DO DIA + FILTRO DATA)   -->
+        <!-- ======================================================= -->
+        <section id="sec-vendas" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <div class="lg:col-span-5 glass-card rounded-2xl p-6 h-fit">
+                <div class="flex items-center justify-between mb-5 border-b border-purple-800/40 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🌙</span>
+                        <h2 class="font-mystic text-lg font-semibold text-amber-200">Registrar Pedido</h2>
+                    </div>
+                    <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        {{ proximo_pedido }}
+                    </span>
+                </div>
+
+                <form action="/vendas/registrar" method="POST" onsubmit="return prepararEnvioPedido()" class="space-y-4">
+                    <input type="hidden" id="venda_vl_custo" value="0.00">
+                    <input type="hidden" name="itens_pedido_json" id="itens_pedido_json">
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Nº Pedido</label>
+                            <input type="text" name="n_pedido" id="venda_n_pedido" value="{{ proximo_pedido }}" required
+                                   class="input-mystic uppercase font-mono w-full rounded-xl px-3.5 py-2.5 text-sm text-amber-200 font-semibold">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Data da Venda</label>
+                            <input type="date" name="data_venda" id="venda_data" value="{{ data_hoje }}" onchange="sincronizarFiltroDiaVendas(this.value)" required
+                                   class="input-mystic w-full rounded-xl px-3.5 py-2.5 text-sm ring-1 ring-purple-500/40 focus:ring-2 focus:ring-amber-400">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-purple-900/40">
+                        <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Adicionar Produto (Estoque)</label>
+                        <select id="venda_produto" onchange="selecionarProdutoVenda()" class="input-mystic capitalize w-full rounded-xl px-3.5 py-2.5 text-sm">
+                            <option value="" disabled selected>Selecione um produto do estoque...</option>
+                            {% for p in produtos %}
+                            <option value="{{ p.produto }}" {% if p.quantidade <= 0 %}disabled{% endif %}>
+                                {{ p.produto }} {% if p.quantidade <= 0 %}(Esgotado){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Código</label>
+                            <input type="text" id="venda_codigo" readonly placeholder="Automático"
+                                   class="input-mystic uppercase w-full rounded-xl px-3.5 py-2.5 text-sm bg-purple-950/30 text-amber-200/90 cursor-not-allowed">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Disp. Estoque</label>
+                            <input type="text" id="venda_estoque_disponivel" readonly placeholder="0 un."
+                                   class="input-mystic w-full rounded-xl px-3.5 py-2.5 text-sm bg-purple-950/30 text-purple-200 font-semibold cursor-not-allowed">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Quantidade</label>
+                            <input type="number" id="venda_quantidade" value="1" min="1"
+                                   class="input-mystic w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">
+                                Vl. Unitário (R$) <span class="text-[10px] text-emerald-400 normal-case">(Alterável)</span>
+                            </label>
+                            <input type="number" step="0.01" id="venda_vl_venda" placeholder="0.00"
+                                   class="input-mystic w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold text-emerald-300">
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="adicionarItemAoPedido()" class="w-full py-2.5 px-4 rounded-xl font-medium text-sm text-amber-200 bg-purple-900/60 hover:bg-purple-800/70 border border-amber-400/40 transition flex items-center justify-center gap-2">
+                        <span>＋</span> Adicionar Item ao Pedido
+                    </button>
+
+                    <!-- Resumo do Pedido Atual (Carrinho) -->
+                    <div class="rounded-xl bg-[#110d1f] border border-purple-800/40 p-3.5 space-y-2">
+                        <div class="flex items-center justify-between text-xs text-purple-300 uppercase tracking-wider border-b border-purple-900/50 pb-1.5">
+                            <span>Itens do Pedido</span>
+                            <span id="contador_itens_pedido">0 itens</span>
+                        </div>
+
+                        <div id="lista_itens_carrinho" class="divide-y divide-purple-900/30 max-h-48 overflow-y-auto text-xs">
+                            <p class="py-4 text-center text-purple-400/60">Nenhum item adicionado ao pedido ainda.</p>
+                        </div>
+
+                        <div class="pt-2.5 border-t border-purple-700/40 flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-purple-200">Valor Total do Pedido:</span>
+                            <span id="valor_total_pedido" class="text-lg font-bold text-emerald-400">R$ 0,00</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-purple-600 via-violet-600 to-emerald-600 hover:opacity-95 shadow-lg shadow-purple-700/30 transition transform active:scale-[0.99]">
+                        Finalizar Pedido & Baixar Estoque
+                    </button>
+                </form>
+            </div>
+
+            <!-- Coluna Direita: Filtro Dinâmico por Dia + Total do Dia + Pedidos do Dia -->
+            <div class="lg:col-span-7 space-y-4">
+                
+                <!-- Card de Total das Vendas no Dia Selecionado -->
+                <div class="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-emerald-500/30">
+                    <div class="flex items-center gap-3">
+                        <div class="h-11 w-11 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex items-center justify-center text-xl">
+                            💰
+                        </div>
+                        <div>
+                            <p id="label_total_vendas_dia" class="text-xs text-purple-300/80 uppercase tracking-wider">Valor Total das Vendas (Dia)</p>
+                            <p id="valor_total_vendas_dia" class="text-2xl font-bold text-emerald-400">R$ 0,00</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div>
+                            <label class="block text-[10px] font-medium text-purple-300 uppercase tracking-wider mb-1">Filtrar Data</label>
+                            <input type="date" id="filtro_data_pedidos" value="{{ data_hoje }}" onchange="renderizarPedidosDoDia()"
+                                   class="input-mystic rounded-xl px-3 py-1.5 text-sm ring-1 ring-amber-500/40 focus:ring-2 focus:ring-amber-400">
+                        </div>
+
+                        <div class="px-3 py-2 rounded-xl bg-[#130f22] border border-purple-800/40 text-center">
+                            <span class="block text-[10px] text-purple-400 uppercase">Pedidos</span>
+                            <span id="qtd_pedidos_dia" class="font-bold text-amber-200 text-sm">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista de Pedidos Referentes ao Dia Filtrado -->
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                        <h3 id="titulo_pedidos_dia" class="font-mystic text-lg font-semibold text-purple-200">Pedidos do Dia</h3>
+                        <span id="badge_pedidos_dia" class="text-xs px-2.5 py-1 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/40">
+                            0 registros
+                        </span>
+                    </div>
+
+                    <div id="container_pedidos_dia" class="space-y-3">
+                        <!-- Preenchido dinamicamente pelo JS com base na data selecionada -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SEÇÃO 2: DASHBOARD ANALÍTICO (BARRAS + LUCRO BRUTO)     -->
+        <!-- ======================================================= -->
+        <section id="sec-dashboard" class="hidden flex-col space-y-6">
+            
+            <div class="glass-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-mystic text-lg sm:text-xl font-bold text-amber-200 flex items-center gap-2">
+                        <span>📊</span> Oráculo de Vendas (Dashboard)
+                    </h2>
+                    <p class="text-xs text-purple-300/70">Acompanhamento dinâmico de faturamento, custos, lucro bruto e quantidades</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div>
+                        <label class="block text-[10px] font-medium text-purple-300 uppercase tracking-wider mb-1">Mês em Foco</label>
+                        <input type="month" id="dash_filtro_mes" value="{{ mes_atual }}" onchange="atualizarDashboard()"
+                               class="input-mystic rounded-xl px-3 py-2 text-sm ring-1 ring-purple-500/40">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-medium text-purple-300 uppercase tracking-wider mb-1">Dia em Foco</label>
+                        <input type="date" id="dash_filtro_dia" value="{{ data_hoje }}" onchange="atualizarDashboard()"
+                               class="input-mystic rounded-xl px-3 py-2 text-sm ring-1 ring-amber-500/40">
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs Dinâmicos do Mês e do Dia em Foco -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="glass-card rounded-2xl p-4 border-emerald-500/25">
+                    <p class="text-[11px] text-purple-300/80 uppercase tracking-wider">Faturamento no Mês</p>
+                    <p id="kpi_mes_valor" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">R$ 0,00</p>
+                    <p id="kpi_mes_qtd" class="text-xs text-purple-300 mt-1">0 unidades vendidas</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border-rose-500/25">
+                    <p class="text-[11px] text-purple-300/80 uppercase tracking-wider">Custo Itens Vendidos (Mês)</p>
+                    <p id="kpi_mes_custo" class="text-xl sm:text-2xl font-bold text-rose-300 mt-1">R$ 0,00</p>
+                    <p class="text-xs text-purple-300/70 mt-1">Custo total das saídas no mês</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border-amber-500/25">
+                    <p class="text-[11px] text-purple-300/80 uppercase tracking-wider">Lucro Bruto no Mês</p>
+                    <p id="kpi_mes_lucro" class="text-xl sm:text-2xl font-bold text-amber-300 mt-1">R$ 0,00</p>
+                    <p class="text-xs text-purple-300/70 mt-1">Venda − Custo</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border-emerald-500/25">
+                    <p class="text-[11px] text-purple-300/80 uppercase tracking-wider">Faturamento no Dia</p>
+                    <p id="kpi_dia_valor" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">R$ 0,00</p>
+                    <p id="kpi_dia_qtd" class="text-xs text-purple-300 mt-1">0 unidades vendidas</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border-rose-500/25">
+                    <p class="text-[11px] text-purple-300/80 uppercase tracking-wider">Custo Itens Vendidos (Dia)</p>
+                    <p id="kpi_dia_custo" class="text-xl sm:text-2xl font-bold text-rose-300 mt-1">R$ 0,00</p>
+                    <p class="text-xs text-purple-300/70 mt-1">Custo total das saídas no dia</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 border-amber-500/25">
+                    <p class="text-[11px] text-purple-300/80 uppercase tracking-wider">Lucro Bruto no Dia</p>
+                    <p id="kpi_dia_lucro" class="text-xl sm:text-2xl font-bold text-amber-300 mt-1">R$ 0,00</p>
+                    <p class="text-xs text-purple-300/70 mt-1">Dia selecionado</p>
+                </div>
+            </div>
+
+            <!-- GRÁFICOS EM BARRAS COM VALORES EXIBIDOS -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                        <h3 class="font-mystic text-base font-semibold text-amber-200">Vendas por Mês (Valores & Qtd)</h3>
+                        <span id="label_ano_grafico" class="text-xs px-2.5 py-1 rounded-full bg-purple-950 text-purple-300 border border-purple-700/40">2026</span>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="graficoMensal"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                        <h3 class="font-mystic text-base font-semibold text-amber-200">Vendas por Dia (Valores & Qtd)</h3>
+                        <span id="label_mes_grafico" class="text-xs px-2.5 py-1 rounded-full bg-purple-950 text-purple-300 border border-purple-700/40">Mês em foco</span>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="graficoDiario"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LISTAS RESUMO DE PRODUTOS VENDIDOS (COM COLUNA LUCRO BRUTO) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                        <h3 class="font-mystic text-base font-semibold text-purple-200">Produtos Vendidos no Mês</h3>
+                        <span id="badge_resumo_mes" class="text-xs px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/40">0 itens</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-purple-800/40 text-xs text-purple-300 uppercase">
+                                    <th class="py-2 px-2">Produto</th>
+                                    <th class="py-2 px-2 text-center">Qtd</th>
+                                    <th class="py-2 px-2 text-right">Total Venda</th>
+                                    <th class="py-2 px-2 text-right">Lucro Bruto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela_resumo_mes" class="divide-y divide-purple-900/30">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                        <h3 class="font-mystic text-base font-semibold text-purple-200">Produtos Vendidos no Dia</h3>
+                        <span id="badge_resumo_dia" class="text-xs px-2.5 py-1 rounded-full bg-amber-950 text-amber-300 border border-amber-700/40">0 itens</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-purple-800/40 text-xs text-purple-300 uppercase">
+                                    <th class="py-2 px-2">Produto</th>
+                                    <th class="py-2 px-2 text-center">Qtd</th>
+                                    <th class="py-2 px-2 text-right">Total Venda</th>
+                                    <th class="py-2 px-2 text-right">Lucro Bruto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela_resumo_dia" class="divide-y divide-purple-900/30">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SEÇÃO 3: LISTA DE PRODUTOS EM ESTOQUE (CONSULTA)        -->
+        <!-- ======================================================= -->
+        <section id="sec-catalogo" class="hidden flex-col space-y-6">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-purple-300/80 uppercase tracking-wider">Produtos Cadastrados</p>
+                        <p class="text-2xl font-bold text-amber-200 mt-1">{{ produtos|length }}</p>
+                    </div>
+                    <span class="text-2xl">✨</span>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-purple-300/80 uppercase tracking-wider">Total de Unidades</p>
+                        <p class="text-2xl font-bold text-purple-200 mt-1">{{ total_unidades_estoque }} un.</p>
+                    </div>
+                    <span class="text-2xl">🔮</span>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-purple-300/80 uppercase tracking-wider">Valor Total em Venda</p>
+                        <p class="text-2xl font-bold text-emerald-400 mt-1">R$ {{ "%.2f"|format(valor_total_venda_estoque) }}</p>
+                    </div>
+                    <span class="text-2xl">💎</span>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-purple-800/40 pb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">💎</span>
+                        <h2 class="font-mystic text-lg sm:text-xl font-semibold text-amber-200">Lista de Produtos em Estoque</h2>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="busca_catalogo" oninput="filtrarCatalogo()" placeholder="Buscar produto ou código..."
+                               class="input-mystic rounded-xl px-3.5 py-2 text-sm w-full sm:w-64">
+
+                        <select id="filtro_disponibilidade" onchange="filtrarCatalogo()" class="input-mystic rounded-xl px-3 py-2 text-sm">
+                            <option value="todos">Todos os itens</option>
+                            <option value="disponiveis">Com saldo (> 0)</option>
+                            <option value="esgotados">Esgotados (0)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Mobile Cards -->
+                <div id="catalogo_cards_mobile" class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
+                    {% for p in produtos %}
+                    <div class="item-catalogo rounded-xl bg-[#130f22] border border-purple-800/40 p-4 flex flex-col justify-between gap-3"
+                         data-nome="{{ p.produto|lower }}"
+                         data-codigo="{{ p.codigo|lower }}"
+                         data-qtd="{{ p.quantidade }}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                    {{ p.codigo }}
+                                </span>
+                                <h3 class="font-semibold text-slate-100 capitalize mt-1.5 text-base">{{ p.produto }}</h3>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold {{ 'bg-rose-950 text-rose-300 border border-rose-700/40' if p.quantidade <= 0 else ('bg-amber-950/80 text-amber-300 border border-amber-600/40' if p.quantidade <= 2 else 'bg-purple-950 text-purple-200 border border-purple-700/40') }}">
+                                {{ p.quantidade }} un.
+                            </span>
+                        </div>
+
+                        <div class="pt-2 border-t border-purple-900/40 flex items-center justify-between">
+                            <span class="text-xs text-purple-300/70">Valor de Venda</span>
+                            <span class="text-lg font-bold text-emerald-400">R$ {{ "%.2f"|format(p.vl_venda) }}</span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-purple-400/60 py-6 text-sm col-span-2">Nenhum produto em estoque.</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Desktop Table -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-purple-800/40 text-xs text-purple-300 uppercase tracking-wider">
+                                <th class="py-3 px-3">Código</th>
+                                <th class="py-3 px-3">Produto</th>
+                                <th class="py-3 px-3 text-center">Quantidade em Estoque</th>
+                                <th class="py-3 px-3 text-right">Valor de Venda</th>
+                                <th class="py-3 px-3 text-right">Subtotal em Estoque</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalogo_tabela_desktop" class="divide-y divide-purple-900/30 text-sm">
+                            {% for p in produtos %}
+                            <tr class="item-catalogo hover:bg-purple-900/20 transition"
+                                data-nome="{{ p.produto|lower }}"
+                                data-codigo="{{ p.codigo|lower }}"
+                                data-qtd="{{ p.quantidade }}">
+                                <td class="py-3.5 px-3 font-mono text-xs text-amber-300">{{ p.codigo }}</td>
+                                <td class="py-3.5 px-3 font-medium text-slate-100 capitalize text-base">{{ p.produto }}</td>
+                                <td class="py-3.5 px-3 text-center">
+                                    {% if p.quantidade <= 0 %}
+                                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-950 text-rose-300 border border-rose-700/40">
+                                            Esgotado (0 un.)
+                                        </span>
+                                    {% elif p.quantidade <= 2 %}
+                                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-950/80 text-amber-300 border border-amber-600/40">
+                                            {{ p.quantidade }} un. (Baixo)
+                                        </span>
+                                    {% else %}
+                                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-950 text-purple-200 border border-purple-700/40">
+                                            {{ p.quantidade }} un.
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3.5 px-3 text-right font-bold text-emerald-400 text-base">
+                                    R$ {{ "%.2f"|format(p.vl_venda) }}
+                                </td>
+                                <td class="py-3.5 px-3 text-right text-slate-300">
+                                    R$ {{ "%.2f"|format(p.vl_venda * p.quantidade) }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="py-10 text-center text-purple-400/60 text-sm">Nenhum produto cadastrado no estoque.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="catalogo_sem_resultados" class="hidden py-8 text-center text-purple-400/70 text-sm">
+                    Nenhum produto encontrado para o filtro informado.
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SEÇÃO 4: MOVIMENTAÇÃO DE ESTOQUE (ENTRADA & PERDA/QUEBRA)-->
+        <!-- ======================================================= -->
+        <section id="sec-estoque" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <div class="lg:col-span-4 glass-card rounded-2xl p-6 h-fit">
+                <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🌿</span>
+                        <h2 id="form-estoque-titulo" class="font-mystic text-base sm:text-lg font-semibold text-amber-200">Movimentação de Estoque</h2>
+                    </div>
+                    <button type="button" id="btn-cancelar-edicao" onclick="limparFormEstoque()" class="hidden text-xs text-rose-400 hover:underline">
+                        Cancelar
+                    </button>
+                </div>
+
+                <div id="seletor_modo_estoque" class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#110d1f] border border-purple-800/40 mb-4">
+                    <button type="button" id="btn_modo_entrada" onclick="alternarModoEstoque('ENTRADA')"
+                            class="py-2 px-2 rounded-lg text-xs font-semibold bg-emerald-600/80 text-white shadow transition">
+                        ＋ Entrada Mercadoria
+                    </button>
+                    <button type="button" id="btn_modo_ajuste" onclick="alternarModoEstoque('AJUSTE_BAIXA')"
+                            class="py-2 px-2 rounded-lg text-xs font-medium text-purple-300 hover:text-rose-200 transition">
+                        ⚠️ Perda / Quebra
+                    </button>
+                </div>
+
+                <form action="/estoque/salvar" method="POST" class="space-y-4">
+                    <input type="hidden" name="produto_id" id="est_id">
+                    <input type="hidden" name="tipo_operacao" id="est_tipo_operacao" value="ENTRADA">
+
+                    <div>
+                        <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Produto (Cadastro de Produtos)</label>
+                        <select name="produto" id="est_produto" onchange="selecionarProdutoCadastro()" required class="input-mystic capitalize w-full rounded-xl px-3.5 py-2.5 text-sm">
+                            <option value="" disabled selected>Selecione o produto cadastrado...</option>
+                            {% for c in cadastros %}
+                            <option value="{{ c.produto }}">{{ c.produto }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Código</label>
+                            <input type="text" name="codigo" id="est_codigo" readonly required placeholder="Automático"
+                                   class="input-mystic uppercase w-full rounded-xl px-3.5 py-2.5 text-sm bg-purple-950/30 text-amber-200/90 cursor-not-allowed">
+                        </div>
+                        <div>
+                            <label id="label_est_quantidade" class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Qtd. Entrada</label>
+                            <input type="number" name="quantidade" id="est_quantidade" required min="1" placeholder="0"
+                                   class="input-mystic w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+                    </div>
+
+                    <div id="bloco_precos_estoque" class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Vl. Custo (R$)</label>
+                            <input type="number" step="0.01" name="vl_custo" id="est_custo" oninput="calcularPrecoSugerido()" required placeholder="0.00"
+                                   class="input-mystic w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">
+                                Vl. Venda <span class="text-[10px] text-amber-300">(Sug. 3x)</span>
+                            </label>
+                            <input type="number" step="0.01" name="vl_venda" id="est_venda" required placeholder="0.00"
+                                   class="input-mystic w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold text-emerald-300">
+                        </div>
+                    </div>
+
+                    <div id="bloco_motivo_ajuste" class="hidden space-y-2">
+                        <label class="block text-xs font-medium text-rose-300 uppercase tracking-wider mb-1">Motivo da Baixa / Ajuste</label>
+                        <select id="select_motivo_rapido" onchange="document.getElementById('est_motivo_ajuste').value = this.value" class="input-mystic w-full rounded-xl px-3.5 py-2 text-sm">
+                            <option value="Quebra / Avaria">Quebra / Avaria</option>
+                            <option value="Perda / Extravio">Perda / Extravio</option>
+                            <option value="Vencimento">Vencimento</option>
+                            <option value="Bonificação / Brinde">Bonificação / Brinde</option>
+                            <option value="Acerto de Inventário">Acerto de Inventário</option>
+                        </select>
+                        <input type="text" name="motivo_ajuste" id="est_motivo_ajuste" value="Quebra / Avaria" oninput="capitalizarPrimeiraLetra(this)" placeholder="Detalhe o motivo..."
+                               class="input-mystic capitalize w-full rounded-xl px-3.5 py-2 text-sm">
+                    </div>
+
+                    <button type="submit" id="btn-salvar-estoque" class="w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-amber-600 to-purple-700 hover:opacity-95 shadow-lg shadow-purple-900/40 transition">
+                        Lançar Movimentação
+                    </button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-8 space-y-6">
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                        <h3 class="font-mystic text-lg font-semibold text-purple-200">Saldo Atual em Estoque</h3>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-purple-950 text-purple-300 border border-purple-700/40">
+                            {{ produtos|length }} itens
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-purple-800/40 text-xs text-purple-300 uppercase">
+                                    <th class="py-2.5 px-2">Cód.</th>
+                                    <th class="py-2.5 px-2">Produto</th>
+                                    <th class="py-2.5 px-2 text-center">Qtd</th>
+                                    <th class="py-2.5 px-2 text-right">Custo</th>
+                                    <th class="py-2.5 px-2 text-right">Venda</th>
+                                    <th class="py-2.5 px-2 text-center">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-purple-900/30 text-sm">
+                                {% for p in produtos %}
+                                <tr class="hover:bg-purple-900/20 transition">
+                                    <td class="py-3 px-2 font-mono text-xs text-amber-300">{{ p.codigo }}</td>
+                                    <td class="py-3 px-2 font-medium text-slate-200 capitalize">{{ p.produto }}</td>
+                                    <td class="py-3 px-2 text-center">
+                                        <span class="px-2 py-0.5 rounded-md text-xs font-semibold {{ 'bg-rose-950 text-rose-300 border border-rose-700/40' if p.quantidade <= 2 else 'bg-purple-950 text-purple-200' }}">
+                                            {{ p.quantidade }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-2 text-right text-slate-400">R$ {{ "%.2f"|format(p.vl_custo) }}</td>
+                                    <td class="py-3 px-2 text-right font-semibold text-emerald-400">R$ {{ "%.2f"|format(p.vl_venda) }}</td>
+                                    <td class="py-3 px-2 text-center">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <button type="button" 
+                                                    onclick='editarProdutoEstoque({{ {"id": p.id, "codigo": p.codigo, "produto": p.produto, "quantidade": p.quantidade, "vl_custo": p.vl_custo|float, "vl_venda": p.vl_venda|float}|tojson }})'
+                                                    class="px-2.5 py-1 rounded-lg text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30">
+                                                Editar
+                                            </button>
+                                            <form action="/estoque/excluir/{{ p.id }}" method="POST" onsubmit="return confirm('Excluir este lançamento do estoque?');" class="inline">
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30">
+                                                    Excluir
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="py-8 text-center text-purple-400/60 text-sm">Nenhum produto lançado no estoque ainda.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Kardex: Auditoria de Movimentações -->
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                        <h3 class="font-mystic text-base font-semibold text-purple-200">Histórico de Movimentações (Auditoria)</h3>
+                        <span class="text-xs text-purple-400">Últimas 40 operações</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-purple-800/40 text-purple-300 uppercase">
+                                    <th class="py-2 px-2">Data/Hora</th>
+                                    <th class="py-2 px-2">Tipo / Motivo</th>
+                                    <th class="py-2 px-2">Produto</th>
+                                    <th class="py-2 px-2 text-center">Mov.</th>
+                                    <th class="py-2 px-2 text-center">Saldo Final</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-purple-900/30">
+                                {% for m in movimentacoes %}
+                                <tr class="hover:bg-purple-900/20">
+                                    <td class="py-2 px-2 text-slate-400">{{ m.data_movimentacao.strftime('%d/%m %H:%M') if m.data_movimentacao else '-' }}</td>
+                                    <td class="py-2 px-2">
+                                        {% if m.tipo == 'SAIDA_VENDA' %}
+                                            <span class="px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-200">{{ m.motivo or 'Venda' }}</span>
+                                        {% elif m.tipo == 'ENTRADA' %}
+                                            <span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300">Entrada</span>
+                                        {% elif m.tipo == 'PERDA_QUEBRA' %}
+                                            <span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700/40">⚠️ {{ m.motivo or 'Perda/Quebra' }}</span>
+                                        {% elif m.tipo == 'ESTORNO_VENDA' %}
+                                            <span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300">{{ m.motivo or 'Estorno' }}</span>
+                                        {% else %}
+                                            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{{ m.motivo or 'Ajuste' }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-2 px-2 text-slate-200 capitalize">{{ m.produto }}</td>
+                                    <td class="py-2 px-2 text-center font-semibold {{ 'text-rose-400' if m.quantidade < 0 else 'text-emerald-400' }}">
+                                        {{ '+' ~ m.quantidade if m.quantidade > 0 else m.quantidade }}
+                                    </td>
+                                    <td class="py-2 px-2 text-center font-mono text-amber-200">{{ m.saldo_atual }} un.</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="py-4 text-center text-purple-400/60">Nenhuma movimentação registrada ainda.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SEÇÃO 5: CADASTRO DE PRODUTOS (CÓDIGO AUTOMÁTICO XXX-00)-->
+        <!-- ======================================================= -->
+        <section id="sec-cadastro" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <div class="lg:col-span-4 glass-card rounded-2xl p-6 h-fit">
+                <div class="flex items-center justify-between mb-5 border-b border-purple-800/40 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">📜</span>
+                        <h2 id="form-cadastro-titulo" class="font-mystic text-lg font-semibold text-amber-200">Cadastro de Produto</h2>
+                    </div>
+                    <button type="button" id="btn-cancelar-cadastro" onclick="limparFormCadastro()" class="hidden text-xs text-rose-400 hover:underline">
+                        Cancelar
+                    </button>
+                </div>
+
+                <form action="/cadastro-produtos/salvar" method="POST" class="space-y-4">
+                    <input type="hidden" name="cadastro_id" id="cad_id">
+                    <input type="hidden" id="cad_seq_atual" value="{{ proxima_seq_cadastro }}">
+
+                    <div>
+                        <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">Produto</label>
+                        <input type="text" name="produto" id="cad_produto" oninput="aoDigitarNomeCadastro(this)" required placeholder="Digite o nome do produto..."
+                               class="input-mystic capitalize w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-purple-300 uppercase tracking-wider mb-1">
+                            Código Gerado <span class="text-[10px] text-amber-300 normal-case">(Automático XXX-00)</span>
+                        </label>
+                        <input type="text" name="codigo" id="cad_codigo" readonly required placeholder="XXX-{{ '%02d'|format(proxima_seq_cadastro) }}"
+                               class="input-mystic uppercase font-mono font-bold w-full rounded-xl px-3.5 py-2.5 text-sm bg-purple-950/30 text-amber-300 cursor-not-allowed">
+                    </div>
+
+                    <button type="submit" id="btn-salvar-cadastro" class="w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 shadow-lg shadow-purple-900/40 transition">
+                        Salvar Cadastro
+                    </button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-8 glass-card rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4 border-b border-purple-800/40 pb-3">
+                    <h3 class="font-mystic text-lg font-semibold text-purple-200">Produtos Cadastrados</h3>
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-purple-950 text-purple-300 border border-purple-700/40">
+                        {{ cadastros|length }} registros
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-purple-800/40 text-xs text-purple-300 uppercase">
+                                <th class="py-2.5 px-2">ID</th>
+                                <th class="py-2.5 px-2">Código</th>
+                                <th class="py-2.5 px-2">Produto</th>
+                                <th class="py-2.5 px-2 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-purple-900/30 text-sm">
+                            {% for c in cadastros %}
+                            <tr class="hover:bg-purple-900/20 transition">
+                                <td class="py-3 px-2 text-xs text-slate-400">#{{ c.id }}</td>
+                                <td class="py-3 px-2 font-mono text-xs text-amber-300">{{ c.codigo }}</td>
+                                <td class="py-3 px-2 font-medium text-slate-200 capitalize">{{ c.produto }}</td>
+                                <td class="py-3 px-2 text-center">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <button type="button" 
+                                                onclick='editarCadastro({{ {"id": c.id, "codigo": c.codigo, "produto": c.produto}|tojson }})'
+                                                class="px-2.5 py-1 rounded-lg text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30">
+                                            Editar
+                                        </button>
+                                        <form action="/cadastro-produtos/excluir/{{ c.id }}" method="POST" onsubmit="return confirm('Excluir este produto do cadastro?');" class="inline">
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30">
+                                                Excluir
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="py-8 text-center text-purple-400/60 text-sm">Nenhum produto cadastrado ainda.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SCRIPTS DE AUTOMAÇÃO E GRÁFICOS -->
+    <script>
+        // Registra o plugin de rótulos de dados nas barras
+        Chart.register(ChartDataLabels);
+
+        const listaCadastros = {{ cadastros_json | tojson }};
+        const listaEstoque = {{ estoque_json | tojson }};
+        const dadosVendasDashboard = {{ vendas_dashboard_json | tojson }};
+        const todosPedidosAgrupados = {{ pedidos_agrupados_json | tojson }};
+        const proximaSequenciaCadastro = {{ proxima_seq_cadastro }};
+        const abaInicial = "{{ aba_ativa }}";
+        
+        let itensPedido = [];
+        let saldoAtualSelecionado = 0;
+        let chartMensalInstance = null;
+        let chartDiarioInstance = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const hoje = new Date();
+            const ano = hoje.getFullYear();
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            
+            const dataHojeLocal = `${ano}-${mes}-${dia}`;
+            const mesAtualLocal = `${ano}-${mes}`;
+
+            const campoDataVenda = document.getElementById('venda_data');
+            const campoFiltroPedidos = document.getElementById('filtro_data_pedidos');
+            if (campoDataVenda) campoDataVenda.value = dataHojeLocal;
+            if (campoFiltroPedidos) campoFiltroPedidos.value = dataHojeLocal;
+
+            const dashMes = document.getElementById('dash_filtro_mes');
+            const dashDia = document.getElementById('dash_filtro_dia');
+            if (dashMes) dashMes.value = mesAtualLocal;
+            if (dashDia) dashDia.value = dataHojeLocal;
+
+            renderizarPedidosDoDia();
+            switchTab(abaInicial || 'vendas');
+        });
+
+        function formatarMoeda(valor) {
+            return `R$ ${Number(valor || 0).toFixed(2).replace('.', ',')}`;
+        }
+
+        function formatarDataBR(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return isoDate;
+            const [a, m, d] = isoDate.split('-');
+            return `${d}/${m}/${a}`;
+        }
+
+        function capitalizarPrimeiraLetra(input) {
+            const pos = input.selectionStart;
+            input.value = input.value.replace(/\b\w/g, char => char.toUpperCase());
+            input.setSelectionRange(pos, pos);
+        }
+
+        function gerarCodigoPadrao(nomeProduto, sequencia) {
+            const semAcento = nomeProduto
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^A-Za-z]/g, "")
+                .toUpperCase();
+            if (!semAcento) return "";
+            const prefixo = (semAcento + "PRD").substring(0, 3);
+            const seqFormatada = String(sequencia).padStart(2, '0');
+            return `${prefixo}-${seqFormatada}`;
+        }
+
+        function aoDigitarNomeCadastro(input) {
+            capitalizarPrimeiraLetra(input);
+            const seq = parseInt(document.getElementById('cad_seq_atual').value) || proximaSequenciaCadastro;
+            document.getElementById('cad_codigo').value = gerarCodigoPadrao(input.value, seq);
+        }
+
+        function switchTab(tab) {
+            const secoes = {
+                vendas: document.getElementById('sec-vendas'),
+                dashboard: document.getElementById('sec-dashboard'),
+                catalogo: document.getElementById('sec-catalogo'),
+                estoque: document.getElementById('sec-estoque'),
+                cadastro: document.getElementById('sec-cadastro')
+            };
+            const botoes = {
+                vendas: document.getElementById('tab-vendas'),
+                dashboard: document.getElementById('tab-dashboard'),
+                catalogo: document.getElementById('tab-catalogo'),
+                estoque: document.getElementById('tab-estoque'),
+                cadastro: document.getElementById('tab-cadastro')
+            };
+
+            const classeAtiva = "px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap bg-purple-600 text-white shadow-lg shadow-purple-600/30 transition";
+            const classeInativa = "px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap bg-purple-950/60 text-purple-200 border border-purple-700/40 hover:bg-purple-900/50 transition";
+
+            Object.keys(secoes).forEach(chave => {
+                if (!secoes[chave]) return;
+                if (chave === tab) {
+                    secoes[chave].classList.remove('hidden');
+                    secoes[chave].classList.add((chave === 'catalogo' || chave === 'dashboard') ? 'flex' : 'grid');
+                    botoes[chave].className = classeAtiva;
+                } else {
+                    secoes[chave].classList.add('hidden');
+                    secoes[chave].classList.remove('grid', 'flex');
+                    botoes[chave].className = classeInativa;
+                }
+            });
+
+            if (tab === 'vendas') {
+                renderizarPedidosDoDia();
+                const campoData = document.getElementById('venda_data');
+                if (campoData) campoData.focus();
+            } else if (tab === 'dashboard') {
+                atualizarDashboard();
+            } else if (tab === 'catalogo') {
+                const campoBusca = document.getElementById('busca_catalogo');
+                if (campoBusca) campoBusca.focus();
+            } else if (tab === 'cadastro') {
+                const campoProd = document.getElementById('cad_produto');
+                if (campoProd) campoProd.focus();
+            }
+        }
+
+        // =======================================================
+        // VENDAS DO DIA (FILTRO DINÂMICO POR DATA)
+        // =======================================================
+        function sincronizarFiltroDiaVendas(novaData) {
+            const filtro = document.getElementById('filtro_data_pedidos');
+            if (filtro && novaData) {
+                filtro.value = novaData;
+                renderizarPedidosDoDia();
+            }
+        }
+
+        function renderizarPedidosDoDia() {
+            const dataSelecionada = document.getElementById('filtro_data_pedidos').value;
+            const container = document.getElementById('container_pedidos_dia');
+            const totalDiaEl = document.getElementById('valor_total_vendas_dia');
+            const labelTotalEl = document.getElementById('label_total_vendas_dia');
+            const qtdPedidosEl = document.getElementById('qtd_pedidos_dia');
+            const tituloPedidosEl = document.getElementById('titulo_pedidos_dia');
+            const badgePedidosEl = document.getElementById('badge_pedidos_dia');
+
+            const dataFormatada = formatarDataBR(dataSelecionada);
+            labelTotalEl.innerText = `Valor Total das Vendas (${dataFormatada})`;
+            tituloPedidosEl.innerText = `Pedidos de ${dataFormatada}`;
+
+            const pedidosDoDia = todosPedidosAgrupados.filter(p => p.data_iso === dataSelecionada);
+            const pedidosAtivos = pedidosDoDia.filter(p => p.status === 'CONCLUIDA');
+            const somaTotalDia = pedidosAtivos.reduce((acc, p) => acc + p.total_pedido, 0);
+
+            totalDiaEl.innerText = formatarMoeda(somaTotalDia);
+            qtdPedidosEl.innerText = pedidosAtivos.length;
+            badgePedidosEl.innerText = `${pedidosDoDia.length} ${pedidosDoDia.length === 1 ? 'registro' : 'registros'}`;
+
+            if (pedidosDoDia.length === 0) {
+                container.innerHTML = `<div class="py-10 text-center text-purple-400/60 text-sm">Nenhuma venda registrada na data ${dataFormatada}.</div>`;
+                return;
+            }
+
+            container.innerHTML = pedidosDoDia.map(ped => {
+                const cancelado = ped.status === 'CANCELADA';
+                const itensHtml = ped.itens.map(item => `
+                    <li class="flex items-center justify-between text-slate-300">
+                        <span>
+                            <span class="font-mono text-amber-300/70">[${item.codigo}]</span>
+                            <span class="capitalize font-medium ${cancelado ? 'line-through' : ''}">${item.produto}</span>
+                            <span class="text-purple-300">× ${item.quantidade} un.</span>
+                        </span>
+                        <span class="text-slate-400">${formatarMoeda(item.subtotal)}</span>
+                    </li>
+                `).join('');
+
+                const acaoHtml = cancelado
+                    ? `<span class="px-2 py-0.5 rounded text-[11px] bg-rose-950 text-rose-300 border border-rose-700/40">Estornado</span>`
+                    : `<form action="/vendas/estornar-pedido/${ped.n_pedido}" method="POST" onsubmit="return confirm('Estornar o pedido ${ped.n_pedido} completo e devolver todos os itens ao estoque?');" class="inline">
+                           <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">
+                               Estornar
+                           </button>
+                       </form>`;
+
+                return `
+                    <div class="rounded-xl bg-[#130f22]/90 border border-purple-800/40 p-4 ${cancelado ? 'opacity-55' : ''}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-purple-900/40">
+                            <div class="flex items-center gap-2.5">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    ${ped.n_pedido}
+                                </span>
+                                <span class="text-xs text-purple-300/80">${ped.data_fmt}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-sm font-bold text-emerald-400">Pedido: ${formatarMoeda(ped.total_pedido)}</span>
+                                ${acaoHtml}
+                            </div>
+                        </div>
+                        <ul class="mt-2.5 space-y-1.5 text-xs">${itensHtml}</ul>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =======================================================
+        // DASHBOARD ANALÍTICO (BARRAS COM VALORES + LUCRO BRUTO)
+        // =======================================================
+        function atualizarDashboard() {
+            const mesSelecionado = document.getElementById('dash_filtro_mes').value;
+            const diaSelecionado = document.getElementById('dash_filtro_dia').value;
+            if (!mesSelecionado || !diaSelecionado) return;
+
+            const [anoStr, mesStr] = mesSelecionado.split('-');
+            document.getElementById('label_ano_grafico').innerText = `Ano ${anoStr}`;
+            document.getElementById('label_mes_grafico').innerText = `${mesStr}/${anoStr}`;
+
+            const vendasNoMes = dadosVendasDashboard.filter(v => v.mes_iso === mesSelecionado);
+            const vendasNoDia = dadosVendasDashboard.filter(v => v.data_iso === diaSelecionado);
+
+            const totalMesValor = vendasNoMes.reduce((acc, v) => acc + v.subtotal, 0);
+            const totalMesCusto = vendasNoMes.reduce((acc, v) => acc + v.custo_total, 0);
+            const totalMesQtd = vendasNoMes.reduce((acc, v) => acc + v.quantidade, 0);
+            const totalMesLucro = vendasNoMes.reduce((acc, v) => acc + v.lucro, 0);
+
+            const totalDiaValor = vendasNoDia.reduce((acc, v) => acc + v.subtotal, 0);
+            const totalDiaCusto = vendasNoDia.reduce((acc, v) => acc + v.custo_total, 0);
+            const totalDiaQtd = vendasNoDia.reduce((acc, v) => acc + v.quantidade, 0);
+            const totalDiaLucro = vendasNoDia.reduce((acc, v) => acc + v.lucro, 0);
+
+            document.getElementById('kpi_mes_valor').innerText = formatarMoeda(totalMesValor);
+            document.getElementById('kpi_mes_custo').innerText = formatarMoeda(totalMesCusto);
+            document.getElementById('kpi_mes_qtd').innerText = `${totalMesQtd} unidades vendidas`;
+            document.getElementById('kpi_mes_lucro').innerText = formatarMoeda(totalMesLucro);
+
+            document.getElementById('kpi_dia_valor').innerText = formatarMoeda(totalDiaValor);
+            document.getElementById('kpi_dia_custo').innerText = formatarMoeda(totalDiaCusto);
+            document.getElementById('kpi_dia_qtd').innerText = `${totalDiaQtd} unidades vendidas`;
+            document.getElementById('kpi_dia_lucro').innerText = formatarMoeda(totalDiaLucro);
+
+            renderizarTabelaResumoProdutos(vendasNoMes, 'tabela_resumo_mes', 'badge_resumo_mes', 'Nenhuma venda registrada neste mês.');
+            renderizarTabelaResumoProdutos(vendasNoDia, 'tabela_resumo_dia', 'badge_resumo_dia', 'Nenhuma venda registrada neste dia.');
+
+            renderizarGraficoMensal(anoStr, mesSelecionado);
+            renderizarGraficoDiario(mesSelecionado, diaSelecionado);
+        }
+
+        function renderizarTabelaResumoProdutos(listaVendas, tbodyId, badgeId, msgVazio) {
+            const tbody = document.getElementById(tbodyId);
+            const badge = document.getElementById(badgeId);
+
+            const mapa = {};
+            listaVendas.forEach(v => {
+                if (!mapa[v.codigo]) {
+                    mapa[v.codigo] = { codigo: v.codigo, produto: v.produto, qtd: 0, total: 0, lucro: 0 };
+                }
+                mapa[v.codigo].qtd += v.quantidade;
+                mapa[v.codigo].total += v.subtotal;
+                mapa[v.codigo].lucro += v.lucro;
+            });
+
+            const ranking = Object.values(mapa).sort((a, b) => b.total - a.total);
+            badge.innerText = `${ranking.length} ${ranking.length === 1 ? 'produto' : 'produtos'}`;
+
+            if (ranking.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-purple-400/60 text-xs">${msgVazio}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = ranking.map(item => `
+                <tr class="hover:bg-purple-900/20">
+                    <td class="py-2.5 px-2">
+                        <span class="font-medium text-slate-200 capitalize block">${item.produto}</span>
+                        <span class="font-mono text-[10px] text-amber-300/70">${item.codigo}</span>
+                    </td>
+                    <td class="py-2.5 px-2 text-center font-semibold text-purple-200">${item.qtd} un.</td>
+                    <td class="py-2.5 px-2 text-right font-bold text-emerald-400">${formatarMoeda(item.total)}</td>
+                    <td class="py-2.5 px-2 text-right font-semibold text-amber-300">${formatarMoeda(item.lucro)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderizarGraficoMensal(anoStr, mesFoco) {
+            const nomesMeses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            const valoresPorMes = Array(12).fill(0);
+            const qtdPorMes = Array(12).fill(0);
+            const coresBarrasValor = Array(12).fill('rgba(139, 92, 246, 0.6)');
+            const coresBarrasQtd = Array(12).fill('rgba(251, 191, 36, 0.5)');
+
+            const mesFocoIdx = parseInt(mesFoco.split('-')[1], 10) - 1;
+            if (mesFocoIdx >= 0 && mesFocoIdx < 12) {
+                coresBarrasValor[mesFocoIdx] = 'rgba(16, 185, 129, 0.95)';
+                coresBarrasQtd[mesFocoIdx] = 'rgba(251, 191, 36, 0.95)';
+            }
+
+            dadosVendasDashboard.forEach(v => {
+                if (v.mes_iso.startsWith(anoStr + '-')) {
+                    const idx = parseInt(v.mes_iso.split('-')[1], 10) - 1;
+                    if (idx >= 0 && idx < 12) {
+                        valoresPorMes[idx] += v.subtotal;
+                        qtdPorMes[idx] += v.quantidade;
+                    }
+                }
+            });
+
+            const ctx = document.getElementById('graficoMensal').getContext('2d');
+            if (chartMensalInstance) chartMensalInstance.destroy();
+
+            chartMensalInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: nomesMeses,
+                    datasets: [
+                        {
+                            label: 'Valor Vendas (R$)',
+                            data: valoresPorMes,
+                            backgroundColor: coresBarrasValor,
+                            borderColor: 'rgba(167, 139, 250, 0.85)',
+                            borderWidth: 1,
+                            borderRadius: 5,
+                            yAxisID: 'y',
+                            datalabels: {
+                                color: '#6ee7b7',
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 2,
+                                rotation: -45,
+                                font: { size: 9, weight: 'bold' },
+                                formatter: (val) => val > 0 ? `R$${val.toFixed(0)}` : ''
+                            }
+                        },
+                        {
+                            label: 'Qtd. Unidades',
+                            data: qtdPorMes,
+                            backgroundColor: coresBarrasQtd,
+                            borderColor: 'rgba(251, 191, 36, 0.85)',
+                            borderWidth: 1,
+                            borderRadius: 5,
+                            yAxisID: 'y1',
+                            datalabels: {
+                                color: '#fde68a',
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 2,
+                                font: { size: 9, weight: 'bold' },
+                                formatter: (val) => val > 0 ? `${val}` : ''
+                            }
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#a78bfa' }, grid: { color: 'rgba(139, 92, 246, 0.1)' } },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            grace: '15%',
+                            ticks: { color: '#34d399' },
+                            grid: { color: 'rgba(139, 92, 246, 0.1)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grace: '15%',
+                            ticks: { color: '#fbbf24', stepSize: 1 },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderizarGraficoDiario(mesSelecionado, diaFoco) {
+            const [ano, mes] = mesSelecionado.split('-').map(Number);
+            const diasNoMes = new Date(ano, mes, 0).getDate();
+
+            const labelsDias = [];
+            const valoresPorDia = Array(diasNoMes).fill(0);
+            const qtdPorDia = Array(diasNoMes).fill(0);
+            const coresBarrasValor = Array(diasNoMes).fill('rgba(16, 185, 129, 0.5)');
+            const coresBarrasQtd = Array(diasNoMes).fill('rgba(139, 92, 246, 0.5)');
+
+            for (let d = 1; d <= diasNoMes; d++) {
+                const diaStr = String(d).padStart(2, '0');
+                labelsDias.push(diaStr);
+                if (`${mesSelecionado}-${diaStr}` === diaFoco) {
+                    coresBarrasValor[d - 1] = 'rgba(16, 185, 129, 0.95)';
+                    coresBarrasQtd[d - 1] = 'rgba(251, 191, 36, 0.95)';
+                }
+            }
+
+            dadosVendasDashboard.forEach(v => {
+                if (v.mes_iso === mesSelecionado) {
+                    const diaIdx = parseInt(v.data_iso.split('-')[2], 10) - 1;
+                    if (diaIdx >= 0 && diaIdx < diasNoMes) {
+                        valoresPorDia[diaIdx] += v.subtotal;
+                        qtdPorDia[diaIdx] += v.quantidade;
+                    }
+                }
+            });
+
+            const ctx = document.getElementById('graficoDiario').getContext('2d');
+            if (chartDiarioInstance) chartDiarioInstance.destroy();
+
+            chartDiarioInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labelsDias,
+                    datasets: [
+                        {
+                            label: 'Valor Vendas (R$)',
+                            data: valoresPorDia,
+                            backgroundColor: coresBarrasValor,
+                            borderRadius: 4,
+                            yAxisID: 'y',
+                            datalabels: {
+                                color: '#6ee7b7',
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 2,
+                                rotation: -60,
+                                font: { size: 9, weight: 'bold' },
+                                formatter: (val) => val > 0 ? `R$${val.toFixed(0)}` : ''
+                            }
+                        },
+                        {
+                            label: 'Qtd. Unidades',
+                            data: qtdPorDia,
+                            backgroundColor: coresBarrasQtd,
+                            borderRadius: 4,
+                            yAxisID: 'y1',
+                            datalabels: {
+                                color: '#fde68a',
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 2,
+                                font: { size: 9, weight: 'bold' },
+                                formatter: (val) => val > 0 ? `${val}` : ''
+                            }
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#a78bfa', font: { size: 10 } }, grid: { color: 'rgba(139, 92, 246, 0.08)' } },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            grace: '15%',
+                            ticks: { color: '#34d399' },
+                            grid: { color: 'rgba(139, 92, 246, 0.1)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grace: '15%',
+                            ticks: { color: '#fbbf24', stepSize: 1 },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =======================================================
+        // FILTRO DA PÁGINA LISTA DE PRODUTOS EM ESTOQUE
+        // =======================================================
+        function filtrarCatalogo() {
+            const termo = document.getElementById('busca_catalogo').value.toLowerCase().trim();
+            const filtroStatus = document.getElementById('filtro_disponibilidade').value;
+            const itens = document.querySelectorAll('.item-catalogo');
+            let visiveis = 0;
+
+            itens.forEach(el => {
+                const nome = el.getAttribute('data-nome') || '';
+                const codigo = el.getAttribute('data-codigo') || '';
+                const qtd = parseInt(el.getAttribute('data-qtd')) || 0;
+
+                const bateTexto = nome.includes(termo) || codigo.includes(termo);
+                let bateStatus = true;
+                if (filtroStatus === 'disponiveis') bateStatus = qtd > 0;
+                if (filtroStatus === 'esgotados') bateStatus = qtd <= 0;
+
+                if (bateTexto && bateStatus) {
+                    el.classList.remove('hidden');
+                    visiveis++;
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            const avisoVazio = document.getElementById('catalogo_sem_resultados');
+            if (avisoVazio) avisoVazio.classList.toggle('hidden', visiveis > 0);
+        }
+
+        // =======================================================
+        // CADASTRO DE PRODUTOS (CÓDIGO AUTOMÁTICO XXX-00)
+        // =======================================================
+        function editarCadastro(item) {
+            document.getElementById('form-cadastro-titulo').innerText = "Editar Cadastro";
+            document.getElementById('cad_id').value = item.id;
+            document.getElementById('cad_produto').value = item.produto;
+            document.getElementById('cad_codigo').value = item.codigo;
+
+            let seqAtual = item.id;
+            if (item.codigo && item.codigo.includes("-")) {
+                const sufixo = parseInt(item.codigo.split("-").pop(), 10);
+                if (!isNaN(sufixo)) seqAtual = sufixo;
+            }
+            document.getElementById('cad_seq_atual').value = seqAtual;
+
+            document.getElementById('btn-salvar-cadastro').innerText = "Atualizar Cadastro";
+            document.getElementById('btn-cancelar-cadastro').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function limparFormCadastro() {
+            document.getElementById('form-cadastro-titulo').innerText = "Cadastro de Produto";
+            document.getElementById('cad_id').value = "";
+            document.getElementById('cad_produto').value = "";
+            document.getElementById('cad_codigo').value = "";
+            document.getElementById('cad_seq_atual').value = proximaSequenciaCadastro;
+            document.getElementById('btn-salvar-cadastro').innerText = "Salvar Cadastro";
+            document.getElementById('btn-cancelar-cadastro').classList.add('hidden');
+        }
+
+        // =======================================================
+        // MOVIMENTAÇÃO DE ESTOQUE (ENTRADA VS PERDA/QUEBRA)
+        // =======================================================
+        function alternarModoEstoque(modo) {
+            document.getElementById('est_tipo_operacao').value = modo;
+            const btnEntrada = document.getElementById('btn_modo_entrada');
+            const btnAjuste = document.getElementById('btn_modo_ajuste');
+            const blocoPrecos = document.getElementById('bloco_precos_estoque');
+            const blocoMotivo = document.getElementById('bloco_motivo_ajuste');
+            const labelQtd = document.getElementById('label_est_quantidade');
+            const btnSalvar = document.getElementById('btn-salvar-estoque');
+            const inputCusto = document.getElementById('est_custo');
+            const inputVenda = document.getElementById('est_venda');
+
+            if (modo === 'ENTRADA') {
+                btnEntrada.className = "py-2 px-2 rounded-lg text-xs font-semibold bg-emerald-600/80 text-white shadow transition";
+                btnAjuste.className = "py-2 px-2 rounded-lg text-xs font-medium text-purple-300 hover:text-rose-200 transition";
+                
+                document.getElementById('form-estoque-titulo').innerText = "Movimentação de Estoque";
+                labelQtd.innerText = "Qtd. Entrada";
+                blocoPrecos.classList.remove('hidden');
+                blocoMotivo.classList.add('hidden');
+                inputCusto.required = true;
+                inputVenda.required = true;
+
+                btnSalvar.innerText = "Lançar Movimentação";
+                btnSalvar.className = "w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-amber-600 to-purple-700 hover:opacity-95 shadow-lg shadow-purple-900/40 transition";
+            } else {
+                btnAjuste.className = "py-2 px-2 rounded-lg text-xs font-semibold bg-rose-600/80 text-white shadow transition";
+                btnEntrada.className = "py-2 px-2 rounded-lg text-xs font-medium text-purple-300 hover:text-emerald-200 transition";
+                
+                document.getElementById('form-estoque-titulo').innerText = "Ajuste / Perda / Quebra";
+                labelQtd.innerText = "Qtd. Baixa";
+                blocoPrecos.classList.add('hidden');
+                blocoMotivo.classList.remove('hidden');
+                inputCusto.required = false;
+                inputVenda.required = false;
+
+                btnSalvar.innerText = "Confirmar Baixa / Ajuste";
+                btnSalvar.className = "w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-rose-600 to-purple-800 hover:opacity-95 shadow-lg shadow-rose-900/40 transition";
+            }
+        }
+
+        function selecionarProdutoCadastro() {
+            const nomeSelecionado = document.getElementById('est_produto').value;
+            const item = listaCadastros.find(c => c.produto === nomeSelecionado);
+
+            if (item) {
+                document.getElementById('est_codigo').value = item.codigo;
+                const emEstoque = listaEstoque.find(e => e.codigo === item.codigo);
+                if (emEstoque && !document.getElementById('est_id').value) {
+                    document.getElementById('est_custo').value = emEstoque.vl_custo.toFixed(2);
+                    document.getElementById('est_venda').value = emEstoque.vl_venda.toFixed(2);
+                }
+            }
+        }
+
+        function calcularPrecoSugerido() {
+            const custo = parseFloat(document.getElementById('est_custo').value);
+            if (!isNaN(custo)) {
+                document.getElementById('est_venda').value = (custo * 3).toFixed(2);
+            } else {
+                document.getElementById('est_venda').value = '';
+            }
+        }
+
+        function editarProdutoEstoque(item) {
+            alternarModoEstoque('ENTRADA');
+            document.getElementById('seletor_modo_estoque').classList.add('hidden');
+            document.getElementById('form-estoque-titulo').innerText = "Editar Saldo em Estoque";
+            document.getElementById('label_est_quantidade').innerText = "Saldo Total";
+            document.getElementById('est_id').value = item.id;
+            document.getElementById('est_produto').value = item.produto;
+            document.getElementById('est_codigo').value = item.codigo;
+            document.getElementById('est_quantidade').value = item.quantidade;
+            document.getElementById('est_custo').value = item.vl_custo.toFixed(2);
+            document.getElementById('est_venda').value = item.vl_venda.toFixed(2);
+            
+            document.getElementById('btn-salvar-estoque').innerText = "Atualizar Estoque";
+            document.getElementById('btn-cancelar-edicao').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function limparFormEstoque() {
+            document.getElementById('seletor_modo_estoque').classList.remove('hidden');
+            document.getElementById('est_id').value = "";
+            document.getElementById('est_produto').value = "";
+            document.getElementById('est_codigo').value = "";
+            document.getElementById('est_quantidade').value = "";
+            document.getElementById('est_custo').value = "";
+            document.getElementById('est_venda').value = "";
+            document.getElementById('btn-cancelar-edicao').classList.add('hidden');
+            alternarModoEstoque('ENTRADA');
+        }
+
+        // =======================================================
+        // PEDIDO MULTI-PRODUTOS (VENDAS)
+        // =======================================================
+        function selecionarProdutoVenda() {
+            const nomeSelecionado = document.getElementById('venda_produto').value;
+            const item = listaEstoque.find(p => p.produto === nomeSelecionado);
+
+            if (item) {
+                const jaNoCarrinho = itensPedido
+                    .filter(i => i.codigo === item.codigo)
+                    .reduce((acc, i) => acc + i.quantidade, 0);
+                
+                saldoAtualSelecionado = Math.max(0, item.quantidade - jaNoCarrinho);
+
+                document.getElementById('venda_codigo').value = item.codigo;
+                document.getElementById('venda_estoque_disponivel').value = `${saldoAtualSelecionado} un.`;
+                document.getElementById('venda_vl_custo').value = item.vl_custo.toFixed(2);
+                document.getElementById('venda_vl_venda').value = item.vl_venda.toFixed(2);
+                
+                const campoQtd = document.getElementById('venda_quantidade');
+                campoQtd.max = saldoAtualSelecionado;
+                campoQtd.value = saldoAtualSelecionado > 0 ? 1 : 0;
+            }
+        }
+
+        function adicionarItemAoPedido() {
+            const selectProd = document.getElementById('venda_produto');
+            const produto = selectProd.value;
+            const codigo = document.getElementById('venda_codigo').value;
+            const quantidade = parseInt(document.getElementById('venda_quantidade').value);
+            const vlCusto = parseFloat(document.getElementById('venda_vl_custo').value);
+            const vlVenda = parseFloat(document.getElementById('venda_vl_venda').value);
+
+            if (!produto || !codigo) {
+                alert("Selecione um produto do estoque primeiro.");
+                return;
+            }
+            if (isNaN(quantidade) || quantidade <= 0) {
+                alert("Informe uma quantidade válida maior que zero.");
+                return;
+            }
+            if (quantidade > saldoAtualSelecionado) {
+                alert(`Saldo insuficiente! Você possui apenas ${saldoAtualSelecionado} un. disponíveis deste item.`);
+                return;
+            }
+            if (isNaN(vlVenda) || vlVenda < 0) {
+                alert("Informe um valor de venda válido.");
+                return;
+            }
+
+            const existente = itensPedido.find(i => i.codigo === codigo && i.vl_venda === vlVenda);
+            if (existente) {
+                existente.quantidade += quantidade;
+            } else {
+                itensPedido.push({
+                    codigo: codigo,
+                    produto: produto,
+                    quantidade: quantidade,
+                    vl_custo: vlCusto,
+                    vl_venda: vlVenda
+                });
+            }
+
+            renderizarCarrinhoPedido();
+
+            selectProd.value = "";
+            document.getElementById('venda_codigo').value = "";
+            document.getElementById('venda_estoque_disponivel').value = "";
+            document.getElementById('venda_quantidade').value = 1;
+            document.getElementById('venda_vl_venda').value = "";
+            saldoAtualSelecionado = 0;
+        }
+
+        function removerItemDoPedido(index) {
+            itensPedido.splice(index, 1);
+            renderizarCarrinhoPedido();
+            if (document.getElementById('venda_produto').value) {
+                selecionarProdutoVenda();
+            }
+        }
+
+        function renderizarCarrinhoPedido() {
+            const container = document.getElementById('lista_itens_carrinho');
+            const contador = document.getElementById('contador_itens_pedido');
+            const totalEl = document.getElementById('valor_total_pedido');
+
+            if (itensPedido.length === 0) {
+                container.innerHTML = '<p class="py-4 text-center text-purple-400/60">Nenhum item adicionado ao pedido ainda.</p>';
+                contador.innerText = '0 itens';
+                totalEl.innerText = 'R$ 0,00';
+                return;
+            }
+
+            let html = '';
+            let totalGeral = 0;
+            let totalQtd = 0;
+
+            itensPedido.forEach((item, idx) => {
+                const subtotal = item.quantidade * item.vl_venda;
+                totalGeral += subtotal;
+                totalQtd += item.quantidade;
+
+                html += `
+                    <div class="py-2 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-medium text-slate-200 capitalize">${item.produto}</div>
+                            <div class="text-[11px] text-purple-300/80">
+                                <span class="font-mono text-amber-300/80">${item.codigo}</span> • ${item.quantidade}x R$ ${item.vl_venda.toFixed(2).replace('.', ',')}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-semibold text-emerald-400">R$ ${subtotal.toFixed(2).replace('.', ',')}</span>
+                            <button type="button" onclick="removerItemDoPedido(${idx})" title="Remover item" class="text-rose-400 hover:text-rose-300 font-bold px-1.5 py-0.5 rounded bg-rose-950/50">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            contador.innerText = `${totalQtd} un. (${itensPedido.length} ${itensPedido.length === 1 ? 'item' : 'itens'})`;
+            totalEl.innerText = `R$ ${totalGeral.toFixed(2).replace('.', ',')}`;
+        }
+
+        function prepararEnvioPedido() {
+            const prodAtual = document.getElementById('venda_produto').value;
+            if (itensPedido.length === 0 && prodAtual) {
+                adicionarItemAoPedido();
+            }
+
+            if (itensPedido.length === 0) {
+                alert("Adicione pelo menos um produto ao pedido antes de finalizar.");
+                return false;
+            }
+
+            document.getElementById('itens_pedido_json').value = JSON.stringify(itensPedido);
+            return true;
+        }
+    </script>
+</body>
+</html>
